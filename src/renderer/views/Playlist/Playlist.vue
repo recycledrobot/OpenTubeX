@@ -311,6 +311,7 @@ import {
   getLocalPlaylistChannelName,
   getLocalPlaylistContinuation,
   filterLocalAiGeneratedVideos,
+  filterAiGeneratedVideos,
   getOriginalChannelName,
   isLocalPlaylistAlertError,
   parseLocalPlaylistPage,
@@ -1380,9 +1381,11 @@ async function getPlaylistInvidious() {
     const result = await invidiousGetPlaylistInfo(requestedPlaylistId, undefined, invidiousFallbackSignal({ backend: backendPreference.value, fallback: backendFallback.value }))
     if (!requestIsCurrent()) return
 
+    const filteredVideos = await filterAiGeneratedVideos(result.videos)
+    if (!requestIsCurrent()) return
     playlistTitle.value = result.title
     playlistDescription.value = result.description
-    firstVideoId.value = result.videos[0]?.videoId ?? ''
+    firstVideoId.value = filteredVideos[0]?.videoId ?? ''
     viewCount.value = result.viewCount
     videoCount.value = result.videoCount
     channelName.value = result.author
@@ -1400,7 +1403,7 @@ async function getPlaylistInvidious() {
     lastUpdatedDate.value = result.updated == null ? null : new Date(result.updated * 1000)
     updateLastUpdatedDate()
 
-    playlistItems.value = result.videos
+    playlistItems.value = filteredVideos
     await refreshPlaylistBookmarkMetadata()
     if (!requestIsCurrent()) return
     const hasMorePages = hasMoreInvidiousPlaylistPages(
@@ -1671,7 +1674,9 @@ async function getNextPageInvidious() {
     const result = await invidiousGetPlaylistInfo(playlistId.value, requestedPage)
     if (!isCurrent()) return
 
-    const mergedVideos = mergeInvidiousPlaylistVideos(playlistItems.value, result.videos)
+    const filteredVideos = await filterAiGeneratedVideos(result.videos)
+    if (!isCurrent()) return
+    const mergedVideos = mergeInvidiousPlaylistVideos(playlistItems.value, filteredVideos)
     playlistItems.value = mergedVideos
     firstVideoId.value ||= mergedVideos[0]?.videoId ?? ''
     const hasMorePages = hasMoreInvidiousPlaylistPages(
