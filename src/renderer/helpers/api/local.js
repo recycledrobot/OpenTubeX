@@ -138,13 +138,6 @@ async function filterLocalAiGeneratedVideos(videos, actions) {
 }
 
 /**
- * Checks one video with YouTube's own disclosure metadata, including when the
- * selected playback backend is Invidious.
- * @param {string} videoId
- * @param {AbortSignal} [signal]
- */
-
-/**
  * Applies YouTube's AI disclosure check to a list from another API backend.
  * @param {any[]} videos
  * @param {AbortSignal} [signal]
@@ -164,6 +157,12 @@ export async function filterAiGeneratedVideos(videos, signal) {
   }
 }
 
+/**
+ * Checks one video with YouTube's own disclosure metadata, including when the
+ * selected playback backend is Invidious.
+ * @param {string} videoId
+ * @param {AbortSignal} [signal]
+ */
 export async function isLocalAiGeneratedVideo(videoId, signal) {
   if (!store.getters.getBlockAiGeneratedContent || !process.env.SUPPORTS_LOCAL_API || typeof videoId !== 'string' || videoId === '') {
     return false
