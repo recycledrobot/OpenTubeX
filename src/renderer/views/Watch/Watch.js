@@ -103,6 +103,7 @@ import {
   parseLocalVideoCollaborators,
   parseLocalTextRuns,
   parseLocalWatchNextVideo,
+  filterAiGeneratedVideos,
   isLocalAiGeneratedVideo,
   prefetchLocalVideoStreams,
 } from '../../helpers/api/local'
@@ -2849,8 +2850,9 @@ export default defineComponent({
           this.videoDescription = result.description ?? ''
           this.videoDescriptionHtml = result.descriptionHtml
 
-          // place watched recommended videos last
-          this.recommendedVideos = result.recommendedVideos.sort(this.sortWatchedVideosLast)
+          // Filter disclosed AI videos before placing watched recommendations last.
+          this.recommendedVideos = (await filterAiGeneratedVideos(result.recommendedVideos))
+            .sort(this.sortWatchedVideosLast)
 
           this.isLive = result.liveNow
           this.isUpcoming = result.isUpcoming === true
