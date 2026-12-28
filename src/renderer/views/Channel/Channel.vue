@@ -470,6 +470,7 @@ import {
   getLocalPlaylist,
   getLocalPlaylistContinuation,
   filterLocalAiGeneratedVideos,
+  filterAiGeneratedVideos,
   parseLocalPlaylistVideos,
   parseChannelHomeTab,
   isLocalPlaylistAlertError
@@ -1714,8 +1715,10 @@ async function loadInvidiousVideoTab(tab, getPage, sortBy) {
   try {
     const response = await getPage(id.value, sortBy.value, continuation.value)
     if (!isCurrentRequest()) return
-    if (tab === 'shorts') withChannelShortsContext(response.videos)
-    list.value = more ? list.value.concat(response.videos) : response.videos
+    const filteredVideos = await filterAiGeneratedVideos(response.videos)
+    if (!isCurrentRequest()) return
+    if (tab === 'shorts') withChannelShortsContext(filteredVideos)
+    list.value = more ? list.value.concat(filteredVideos) : filteredVideos
     continuation.value = response.continuation || null
     tabApiUsed.set(tab, 'invidious')
     setElementListLoading(tab, false)
