@@ -67,7 +67,7 @@ const commentAutolinker = new Autolinker()
 const LOCAL_AI_DISCLOSURE_CACHE_TTL_MS = 6 * 60 * 60 * 1000
 const LOCAL_AI_DISCLOSURE_CACHE_LIMIT = 3000
 const localAiDisclosureCache = new Map()
-const LOCAL_AI_DISCLOSURE_HELP_URL = /support\\.google\\.com\\/youtube\\/answer\\/(?:15447836|14328491)\\b/i
+const LOCAL_AI_DISCLOSURE_HELP_URL = /support\.google\.com\/youtube\/answer\/(?:15447836|14328491)\b/i
 
 /**
  * Finds YouTube's AI disclosure link only inside a HowThisWasMade section.
