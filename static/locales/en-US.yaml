@@ -3090,7 +3090,8 @@ Settings:
   AI Content Filtering:
     AI Content Filtering: AI content filtering
     Block AI-generated videos: Block AI-generated videos
-    Block AI-generated videos Tooltip: Blocks videos YouTube identifies as AI-generated. Videos without a disclosure may not be detected.
+    Block AI-generated videos Description: Blocks videos YouTube identifies as AI-generated.
+    Block AI-generated videos Tooltip: Videos without a YouTube disclosure may not be detected.
   AiSList Settings:
     AiSList Settings: AiSList
     Hide AI Slop Channels: "Hide channels that post low-effort AI videos"
