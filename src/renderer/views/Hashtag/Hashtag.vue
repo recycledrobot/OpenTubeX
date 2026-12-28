@@ -135,6 +135,7 @@ import { getHashtagLocal, getHashtagShortsLocal, getHashtagVideosLocal, HASHTAG_
 import { parseInRequestLanguage } from '../../helpers/youtube-text'
 import { formatNumber, getInvidiousApiErrorMessage, showInvidiousFallbackToast, showApiErrorToast, showToast } from '../../helpers/utils'
 import { getHashtagInvidious } from '../../helpers/api/invidious'
+import { filterLocalAiGeneratedVideos } from '../../helpers/api/local'
 import { YatteeUnsupportedError } from '../../helpers/api/yattee'
 import { isRoundedNumber } from '../../helpers/viewCounts'
 import { useI18n } from 'vue-i18n'
@@ -321,7 +322,7 @@ async function getLocalHashtag(generation) {
     const hashtagData = await requestLocalWithFallback({ backend: backendPreference.value, fallback: backendFallback.value }, undefined, signal => getHashtagLocal(hashtag.value, signal))
     if (generation !== requestGeneration) return
     counts.value = parseInRequestLanguage(hashtagData, () => parseLocalHashtagHeader(hashtagData.header))
-    videos.value = parseInRequestLanguage(hashtagData, () => hashtagData.videos.map((video) => parseLocalListVideo(video)).filter(_ => _))
+    videos.value = await filterLocalAiGeneratedVideos(parseInRequestLanguage(hashtagData, () => hashtagData.videos.map((video) => parseLocalListVideo(video)).filter(_ => _)), hashtagData.actions)
     apiUsed.value = 'local'
     hashtagFeed.value = hashtagData
     nextVideosPosition.value = videos.value.length > 0 ? HASHTAG_PAGE_SIZE : null
@@ -393,7 +394,7 @@ async function changeTab(tab) {
     const shortsData = await getHashtagShortsLocal(feed)
     // Ignore responses for a hashtag the page has since left.
     if (feed !== hashtagFeed.value) return
-    shorts.value = parseInRequestLanguage(shortsData, () => shortsData.videos.map(short => parseShort(short)))
+    shorts.value = await filterLocalAiGeneratedVideos(parseInRequestLanguage(shortsData, () => shortsData.videos.map(short => parseShort(short))), shortsData.actions)
     shortsContinuationData.value = shortsData.has_continuation ? shortsData : null
     shortsLoaded.value = true
   } catch (error) {
@@ -414,8 +415,10 @@ async function getLocalHashtagShortsMore() {
   try {
     const continuation = await shortsContinuationData.value.getContinuation()
     if (feed !== hashtagFeed.value) return
+    const parsedShorts = parseInRequestLanguage(continuation, () => continuation.videos.map(short => parseShort(short)))
+    const filteredShorts = await filterLocalAiGeneratedVideos(parsedShorts, continuation.actions)
     shortsContinuationData.value = continuation.has_continuation ? continuation : null
-    shorts.value = shorts.value.concat(parseInRequestLanguage(continuation, () => continuation.videos.map(short => parseShort(short))))
+    shorts.value = shorts.value.concat(filteredShorts)
   } catch (error) {
     if (feed !== hashtagFeed.value) return
     console.error(error)
