@@ -469,6 +469,7 @@ import {
   getLocalArtistTopicChannelReleasesContinuation,
   getLocalPlaylist,
   getLocalPlaylistContinuation,
+  filterLocalAiGeneratedVideos,
   parseLocalPlaylistVideos,
   parseChannelHomeTab,
   isLocalPlaylistAlertError
@@ -1418,7 +1419,7 @@ async function getChannelAboutLocal() {
 
 const homeData = shallowRef([])
 
-function getChannelHomeLocal() {
+async function getChannelHomeLocal() {
   setElementListLoading('home', true)
   const expectedId = id.value
 
@@ -1437,10 +1438,9 @@ function getChannelHomeLocal() {
       homeData_ = parseInRequestLanguage(homeTab, () => parseChannelHomeTab(homeTab, id.value, channelName.value))
     }
 
-    const homeShorts = []
-    homeData_ = homeData_.map(shelf => ({
+    homeData_ = await Promise.all(homeData_.map(async shelf => ({
       ...shelf,
-      content: shelf.content.map(item => {
+      content: await filterLocalAiGeneratedVideos(shelf.content, homeTab.actions).then(items => items.map(item => {
         if (!item.isShort) {
           return item
         }
@@ -1452,8 +1452,8 @@ function getChannelHomeLocal() {
         }
         homeShorts.push(short)
         return short
-      })
-    }))
+      }))
+    })))
     if (homeShorts.length > 0 && latestShorts.value.length === 0) {
       setChannelShortsNavigationContext(id.value, homeShorts)
     }
@@ -1620,7 +1620,7 @@ async function getChannelVideosLocal() {
       }
 
       showVideoSortBy.value = true
-      latestVideos.value = parseInRequestLanguage(playlist, () => parseLocalPlaylistVideos(playlist.items, id.value))
+      latestVideos.value = await filterLocalAiGeneratedVideos(parseInRequestLanguage(playlist, () => parseLocalPlaylistVideos(playlist.items, id.value)), playlist.actions)
       videoContinuationData.value = playlist.has_continuation ? playlist : null
       tabApiUsed.set('videos', 'local')
       setElementListLoading('videos', false)
@@ -1646,7 +1646,7 @@ async function getChannelVideosLocal() {
         return
       }
 
-      latestVideos.value = parseInRequestLanguage(videosTab, () => parseLocalChannelVideos(videosTab.videos, id.value, channelName.value))
+      latestVideos.value = await filterLocalAiGeneratedVideos(parseInRequestLanguage(videosTab, () => parseLocalChannelVideos(videosTab.videos, id.value, channelName.value)), videosTab.actions)
       videoContinuationData.value = videosTab.has_continuation ? videosTab : null
       tabApiUsed.set('videos', 'local')
       setElementListLoading('videos', false)
@@ -1675,7 +1675,8 @@ async function getChannelVideosLocalMore() {
       if (!isCurrentRequest()) return
 
       if (continuation) {
-        latestVideos.value = latestVideos.value.concat(parseInRequestLanguage(continuation, () => parseLocalPlaylistVideos(continuation.items, id.value)))
+        const parsedVideos = await filterLocalAiGeneratedVideos(parseInRequestLanguage(continuation, () => parseLocalPlaylistVideos(continuation.items, id.value)), continuation.actions)
+        latestVideos.value = latestVideos.value.concat(parsedVideos)
         videoContinuationData.value = continuation.has_continuation ? continuation : null
       } else {
         videoContinuationData.value = null
@@ -1687,7 +1688,8 @@ async function getChannelVideosLocalMore() {
       const continuation = await videoContinuationData.value.getContinuation()
       if (!isCurrentRequest()) return
 
-      latestVideos.value = latestVideos.value.concat(parseInRequestLanguage(continuation, () => parseLocalChannelVideos(continuation.videos, id.value, channelName.value)))
+      const parsedVideos = await filterLocalAiGeneratedVideos(parseInRequestLanguage(continuation, () => parseLocalChannelVideos(continuation.videos, id.value, channelName.value)), continuation.actions)
+      latestVideos.value = latestVideos.value.concat(parsedVideos)
       videoContinuationData.value = continuation.has_continuation ? continuation : null
     }
   } catch (err) {
@@ -1783,7 +1785,7 @@ async function getChannelShortsLocal() {
       parsedShorts = parseInRequestLanguage(shortsTab, () => parseLocalChannelShorts(shortsTab.videos, id.value, channelName.value))
     }
 
-    latestShorts.value = withChannelShortsContext(parsedShorts)
+    latestShorts.value = withChannelShortsContext(await filterLocalAiGeneratedVideos(parsedShorts, shortsTab.actions))
     shortContinuationData.value = shortsTab.has_continuation ? shortsTab : null
     tabApiUsed.set('shorts', 'local')
     setElementListLoading('shorts', false)
@@ -1814,7 +1816,8 @@ async function getChannelShortsLocalMore() {
       parsedShorts = parseInRequestLanguage(continuation, () => parseLocalChannelShorts(continuation.videos, id.value, channelName.value))
     }
 
-    latestShorts.value = latestShorts.value.concat(withChannelShortsContext(parsedShorts))
+    const filteredShorts = await filterLocalAiGeneratedVideos(parsedShorts, continuation.actions)
+    latestShorts.value = latestShorts.value.concat(withChannelShortsContext(filteredShorts))
     shortContinuationData.value = continuation.has_continuation ? continuation : null
   } catch (err) {
     if (!isCurrentRequest()) return
@@ -1861,7 +1864,7 @@ async function getChannelLiveLocal() {
       videos = liveTab.videos
     }
 
-    latestLive.value = parseInRequestLanguage(liveTab, () => parseLocalChannelVideos(videos, id.value, channelName.value))
+    latestLive.value = await filterLocalAiGeneratedVideos(parseInRequestLanguage(liveTab, () => parseLocalChannelVideos(videos, id.value, channelName.value)), liveTab.actions)
     liveContinuationData.value = liveTab.has_continuation ? liveTab : null
     tabApiUsed.set('live', 'local')
     setElementListLoading('live', false)
@@ -1884,7 +1887,8 @@ async function getChannelLiveLocalMore() {
     const continuation = await liveContinuationData.value.getContinuation()
     if (!isCurrentRequest()) return
 
-    latestLive.value = latestLive.value.concat(parseInRequestLanguage(continuation, () => parseLocalChannelVideos(continuation.videos, id.value, channelName.value)))
+    const parsedVideos = await filterLocalAiGeneratedVideos(parseInRequestLanguage(continuation, () => parseLocalChannelVideos(continuation.videos, id.value, channelName.value)), continuation.actions)
+    latestLive.value = latestLive.value.concat(parsedVideos)
     liveContinuationData.value = continuation.has_continuation ? continuation : null
   } catch (err) {
     if (!isCurrentRequest()) return
