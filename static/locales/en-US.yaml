@@ -3087,6 +3087,10 @@ Settings:
     Enable Return YouTube Dislike: Enable Return YouTube Dislike
     Return YouTube Dislike Url: API URL
     Enable Return YouTube Dislike Description: "Shows estimated dislike counts from the Return YouTube Dislike project."
+  AI Content Filtering:
+    AI Content Filtering: AI content filtering
+    Block AI-generated videos: Block AI-generated videos
+    Block AI-generated videos Tooltip: Blocks videos YouTube identifies as AI-generated. Videos without a disclosure may not be detected.
   AiSList Settings:
     AiSList Settings: AiSList
     Hide AI Slop Channels: "Hide channels that post low-effort AI videos"
