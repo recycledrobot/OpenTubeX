@@ -2275,6 +2275,7 @@ export default defineComponent({
           this.manifestSrc = null
           this.errorMessage = this.t('Video.Player.AI Generated Content Blocked')
           this.isLoading = false
+          if (lateWatchNext) this.watchNextPending = false
           this.updateTitle()
           return
         }
