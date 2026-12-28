@@ -115,13 +115,14 @@ async function filterLocalAiGeneratedVideos(videos, actions) {
       const now = Date.now()
       let cached = localAiDisclosureCache.get(videoId)
       if (!cached || cached.expiresAt <= now) {
-        const promise = actions.execute('/next', { videoId, parse: false })
+        cached = { promise: null, expiresAt: now + LOCAL_AI_DISCLOSURE_CACHE_TTL_MS }
+        cached.promise = actions.execute('/next', { videoId, parse: false })
           .then(response => hasLocalAiDisclosure(response?.data) ? true : false)
           .catch(error => {
             console.warn(`Could not check the AI disclosure for ${videoId}`, error)
+            cached.expiresAt = Date.now() + 30_000
             return null
           })
-        cached = { promise, expiresAt: now + LOCAL_AI_DISCLOSURE_CACHE_TTL_MS }
         localAiDisclosureCache.set(videoId, cached)
         if (localAiDisclosureCache.size > LOCAL_AI_DISCLOSURE_CACHE_LIMIT) {
           const oldestKey = localAiDisclosureCache.keys().next().value
@@ -2807,9 +2808,10 @@ export async function getLocalRelatedVideos(id, safetyMode = false, signal) {
     signal,
   })
   const response = await innertube.actions.execute('/next', { videoId: id, parse: true })
-  return parseInRequestLanguage(innertube, () => response.contents_memo?.getType(YTNodes.CompactVideo, YTNodes.CompactMovie, YTNodes.LockupView)
+  const videos = parseInRequestLanguage(innertube, () => response.contents_memo?.getType(YTNodes.CompactVideo, YTNodes.CompactMovie, YTNodes.LockupView)
     .filter(video => video.type !== 'LockupView' || ['VIDEO', 'STATION', 'MOVIE'].includes(video.content_type))
     .map(parseLocalWatchNextVideo).filter(Boolean) ?? [])
+  return filterLocalAiGeneratedVideos(videos, innertube.actions)
 }
 
 const WATCH_NEXT_LOOKUP_CACHE_SIZE = 100
