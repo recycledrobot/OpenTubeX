@@ -751,7 +751,9 @@ export async function getYouTubeAccountRecommendations(continuation = null) {
 export async function searchWithYouTubeAccount(query, params, continuation = null, account = undefined) {
   return await withAccount(async innertube => {
     const { data } = await innertube.actions.execute('/search', continuation ? { continuation } : { query, ...(params ? { params } : {}) })
-    return parseInRequestLanguage(innertube, () => parseSearchPage(data, parseLockupView))
+    const result = parseInRequestLanguage(innertube, () => parseSearchPage(data, parseLockupView))
+    result.results = await filterLocalAiGeneratedVideos(result.results, innertube.actions)
+    return result
   }, { account })
 }
 
