@@ -583,7 +583,8 @@ export async function getLocalTrending(location, tab) {
       }
 
       const playlist = await innertube.getPlaylist(playlistId)
-      return parseInRequestLanguage(innertube, () => parseLocalPlaylistVideos(playlist.items))
+      const videos = parseInRequestLanguage(innertube, () => parseLocalPlaylistVideos(playlist.items))
+      return filterLocalAiGeneratedVideos(videos, innertube.actions)
     }
     case 'gaming':
       // https://www.youtube.com/gaming/trending
@@ -670,7 +671,17 @@ export async function getLocalSearchContinuation(continuationData) {
   }
 
   // Continues in the language of the first page, which a cached continuation keeps in its session
-  return parseInRequestLanguage(response, () => handleSearchResponse(response))
+  const result = parseInRequestLanguage(response, () => handleSearchResponse(response))
+  if (store.getters.getBlockAiGeneratedContent && result.results.length > 0) {
+    const actions = response.actions ?? continuationData?.actions
+    if (actions) {
+      result.results = await filterLocalAiGeneratedVideos(result.results, actions)
+    } else {
+      const innertube = await createInnertube()
+      result.results = await filterLocalAiGeneratedVideos(result.results, innertube.actions)
+    }
+  }
+  return result
 }
 
 // How long the home page replaces a watch page that YouTube redirected to its captcha.
@@ -4046,8 +4057,9 @@ export async function getHashtagVideosLocal(hashtagFeed, hashtag, position, show
     const feed = new Mixins.Feed(actions, await actions.execute('/browse', { continuation }))
     const videos = parseInRequestLanguage(hashtagFeed, () => feed.videos.map(video => parseLocalListVideo(video)))
       .filter(video => video && !shownVideoIds.has(video.videoId))
+    const filteredVideos = await filterLocalAiGeneratedVideos(videos, actions)
     position += HASHTAG_PAGE_SIZE
-    if (videos.length > 0) return { videos, nextPosition: position }
+    if (filteredVideos.length > 0) return { videos: filteredVideos, nextPosition: position }
   }
   return { videos: [], nextPosition: null }
 }
