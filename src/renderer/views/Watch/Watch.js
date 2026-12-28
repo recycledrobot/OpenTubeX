@@ -103,6 +103,7 @@ import {
   parseLocalVideoCollaborators,
   parseLocalTextRuns,
   parseLocalWatchNextVideo,
+  isLocalAiGeneratedVideo,
   prefetchLocalVideoStreams,
 } from '../../helpers/api/local'
 import { getAuthorVerification, isOriginalLocalText } from '../../helpers/api/local-feed-parsers'
@@ -2862,6 +2863,18 @@ export default defineComponent({
           this.contentDisclosures = null
           this.infoPanels = null
           this.hasAiGeneratedContent = false
+          if (process.env.SUPPORTS_LOCAL_API && !isYattee && this.$store.getters.getBlockAiGeneratedContent) {
+            this.hasAiGeneratedContent = await isLocalAiGeneratedVideo(videoId)
+            if (!this.isCurrentVideoLoad(loadGeneration, videoId)) return
+            if (this.hasAiGeneratedContent) {
+              this.pausePlayer()
+              this.manifestSrc = null
+              this.errorMessage = this.t('Video.Player.AI Generated Content Blocked')
+              this.isLoading = false
+              this.updateTitle()
+              return
+            }
+          }
           this.isUnlisted = !result.isListed
 
           this.captions = sortCaptions(buildCaptionList({
