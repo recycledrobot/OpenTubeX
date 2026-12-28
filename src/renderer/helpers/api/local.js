@@ -143,6 +143,27 @@ async function filterLocalAiGeneratedVideos(videos, actions) {
  * @param {string} videoId
  * @param {AbortSignal} [signal]
  */
+
+/**
+ * Applies YouTube's AI disclosure check to a list from another API backend.
+ * @param {any[]} videos
+ * @param {AbortSignal} [signal]
+ */
+export async function filterAiGeneratedVideos(videos, signal) {
+  if (!store.getters.getBlockAiGeneratedContent || !process.env.SUPPORTS_LOCAL_API || !Array.isArray(videos) ||
+    !videos.some(video => video?.type === 'video' && typeof video.videoId === 'string' && video.videoId !== '')) {
+    return videos
+  }
+
+  try {
+    const innertube = await createInnertube({ signal })
+    return await filterLocalAiGeneratedVideos(videos, innertube.actions)
+  } catch (error) {
+    console.warn('Could not check AI disclosures for this video list', error)
+    return videos
+  }
+}
+
 export async function isLocalAiGeneratedVideo(videoId, signal) {
   if (!store.getters.getBlockAiGeneratedContent || !process.env.SUPPORTS_LOCAL_API || typeof videoId !== 'string' || videoId === '') {
     return false
