@@ -4,7 +4,7 @@ import store from '../../store/index'
 import i18n from '../../i18n/index'
 import { ERROR_TOAST_ICON, showToast } from '../utils'
 import { getSettingsNotificationTarget, recordNotification, removeOverNotifications } from '../notificationHistory'
-import { getLocalContentLanguage, getLocalSignatureTimestamp, localApiFetch, parseLockupView } from './local'
+import { filterLocalAiGeneratedVideos, getLocalContentLanguage, getLocalSignatureTimestamp, localApiFetch, parseLockupView } from './local'
 import { parseInRequestLanguage } from '../youtube-text'
 import { YOUTUBE_USER_AGENT_HEADER, YOUTUBE_USER_AGENTS } from '../../../youTubeUserAgent.js'
 import { getSelectedYouTubeProfile, isSignedInToYouTube } from '../youtube-account-state.js'
@@ -733,7 +733,9 @@ export async function editYouTubePlaylist(playlistId, actions, account) {
  */
 export async function getYouTubeAccountRecommendations(continuation = null) {
   return await withAccount(async innertube => {
-    return await browse(innertube, continuation ? { continuation } : { browseId: 'default' }, parseHomeFeed)
+    const result = await browse(innertube, continuation ? { continuation } : { browseId: 'default' }, parseHomeFeed)
+    result.videos = await filterLocalAiGeneratedVideos(result.videos, innertube.actions)
+    return result
   })
 }
 
