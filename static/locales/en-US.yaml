@@ -3659,6 +3659,7 @@ Video:
     Run: "Run"
     LaunchCanceledTemplate: "Did not open {externalPlayer}"
   Player:
+    AI Generated Content Blocked: This video was blocked because YouTube identifies it as AI-generated.
     Stream Recovery:
       DASH Fallback: "The audio stream failed, switching to DASH formats: {error}"
       Error Copied: "Error copied to clipboard"
