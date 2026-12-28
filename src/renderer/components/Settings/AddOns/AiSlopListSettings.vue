@@ -19,6 +19,20 @@
       {{ status }}
     </p>
   </FtSettingsSection>
+  <FtSettingsSection
+    :title="t('Settings.AI Content Filtering.AI Content Filtering')"
+    :icon="['fac', 'robot-slash']"
+  >
+    <div class="settingsRows">
+      <FtSettingSwitchRow
+        setting="blockAiGeneratedContent"
+        :title="t('Settings.AI Content Filtering.Block AI-generated videos')"
+        :description="t('Settings.AI Content Filtering.Block AI-generated videos Description')"
+        :tooltip="t('Settings.AI Content Filtering.Block AI-generated videos Tooltip')"
+        :icon="['fac', 'robot-slash']"
+      />
+    </div>
+  </FtSettingsSection>
 </template>
 
 <script setup>
