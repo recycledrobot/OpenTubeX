@@ -310,6 +310,7 @@ import {
   getLocalShowSeason,
   getLocalPlaylistChannelName,
   getLocalPlaylistContinuation,
+  filterLocalAiGeneratedVideos,
   getOriginalChannelName,
   isLocalPlaylistAlertError,
   parseLocalPlaylistPage,
@@ -1204,7 +1205,7 @@ async function getPlaylistLocal() {
     channelName.value = channelName_ ?? ''
     channelId.value = result.info.author?.id
 
-    const playlistItems_ = parseListedLocalPlaylistPage(listResult, 0)
+    const playlistItems_ = await filterLocalAiGeneratedVideos(parseListedLocalPlaylistPage(listResult, 0), listResult.actions)
     fetchedLocalPlaylistItemCount = listResult.items.length
 
     playlistTitle.value = result.info.title
@@ -1348,7 +1349,7 @@ async function listSelectedSeason() {
       : await getLocalPlaylist(requestedPlaylistId)
     if (!requestIsCurrent()) return
 
-    playlistItems.value = parseListedLocalPlaylistPage(result, 0)
+    playlistItems.value = await filterLocalAiGeneratedVideos(parseListedLocalPlaylistPage(result, 0), result.actions)
     fetchedLocalPlaylistItemCount = result.items.length
     indexListedLocalPlaylistPage(result)
     continueListedLocalPlaylist(result)
@@ -1641,7 +1642,7 @@ async function getNextPageLocal() {
       if (!isCurrent()) return
 
       if (result) {
-        const parsedVideos = parseListedLocalPlaylistPage(result, fetchedLocalPlaylistItemCount)
+        const parsedVideos = await filterLocalAiGeneratedVideos(parseListedLocalPlaylistPage(result, fetchedLocalPlaylistItemCount), result.actions)
         fetchedLocalPlaylistItemCount += result.items.length
         playlistItems.value = playlistItems.value.concat(parsedVideos)
         indexListedLocalPlaylistPage(result)
