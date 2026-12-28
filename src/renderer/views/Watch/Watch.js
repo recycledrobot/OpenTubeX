@@ -2269,6 +2269,16 @@ export default defineComponent({
         this.hasAiGeneratedContent = (result.primary_info?.badges?.some(badge => badge.label === 'AI') ?? false) ||
           (this.contentDisclosures?.some(item => item.isAiGenerated || /\b(ai|artificial intelligence|altered|synthetic)\b/i.test(item.label)) ?? false)
 
+        if (this.$store.getters.getBlockAiGeneratedContent && this.hasAiGeneratedContent) {
+          // The disclosure can arrive with late watch-next metadata, after playback has started.
+          this.pausePlayer()
+          this.manifestSrc = null
+          this.errorMessage = this.t('Video.Player.AI Generated Content Blocked')
+          this.isLoading = false
+          this.updateTitle()
+          return
+        }
+
         if (this.isLive && !this.isLiveContent) {
           this.videoPublished = result.basic_info.start_timestamp.getTime()
         }
