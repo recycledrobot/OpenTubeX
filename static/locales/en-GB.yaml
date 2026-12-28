@@ -770,6 +770,10 @@ Settings:
     HTTP Cache: "Network cache"
     Clear HTTP Cache: "Clear network cache"
     Clear HTTP Cache Confirmation: "Clear the network cache?"
+  AI Content Filtering:
+    AI Content Filtering: AI content filtering
+    Block AI-generated videos: Block AI-generated videos
+    Block AI-generated videos Tooltip: Blocks videos YouTube identifies as AI-generated. Videos without a disclosure may not be detected.
   AiSList Settings:
     Hide AI Slop Channels: "Hide channels that post low-effort AI videos"
 About:
