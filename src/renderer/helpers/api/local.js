@@ -87,6 +87,9 @@ function hasLocalAiDisclosure(response) {
       if (key === 'howThisWasMadeSectionViewModel' && child && LOCAL_AI_DISCLOSURE_HELP_URL.test(JSON.stringify(child))) {
         return true
       }
+      if (key === 'metadataBadgeRenderer' && child?.label?.trim?.().toLowerCase() === 'ai') {
+        return true
+      }
       if (child && typeof child === 'object') pending.push(child)
     }
   }
