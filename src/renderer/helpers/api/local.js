@@ -137,6 +137,27 @@ async function filterLocalAiGeneratedVideos(videos, actions) {
   return videos.filter(video => video?.type !== 'video' || results.get(video.videoId) !== true)
 }
 
+/**
+ * Checks one video with YouTube's own disclosure metadata, including when the
+ * selected playback backend is Invidious.
+ * @param {string} videoId
+ * @param {AbortSignal} [signal]
+ */
+export async function isLocalAiGeneratedVideo(videoId, signal) {
+  if (!store.getters.getBlockAiGeneratedContent || !process.env.SUPPORTS_LOCAL_API || typeof videoId !== 'string' || videoId === '') {
+    return false
+  }
+
+  try {
+    const innertube = await createInnertube({ signal })
+    const visibleVideos = await filterLocalAiGeneratedVideos([{ type: 'video', videoId }], innertube.actions)
+    return visibleVideos.length === 0
+  } catch (error) {
+    console.warn(`Could not check the AI disclosure for ${videoId}`, error)
+    return false
+  }
+}
+
 const preferOriginalChannelNames = () => store.getters.getAvoidTranslation === 'entire_app'
 
 const {
