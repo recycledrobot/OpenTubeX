@@ -273,6 +273,7 @@ import {
   extractLocalCacheableSearchContinuation,
   getLocalMissingVideoMetadata,
   getLocalSearchContinuation,
+  filterAiGeneratedVideos,
   getLocalSearchResults
 } from '../../helpers/api/local'
 import { applyVideoMetadata } from '../../helpers/api/missing-video-metadata'
@@ -777,8 +778,8 @@ async function performAuthenticatedSearch(method, continuation = null) {
       searchPage.value++
     }
     // Account-derived results stay in this tab and do not enter the shared cache.
-    updateSubscriptionDetails(response.results)
-    fillMissingMetadata(processedQuery.value, response.results)
+    updateSubscriptionDetails(filteredResults)
+    fillMissingMetadata(processedQuery.value, filteredResults)
   } catch (error) {
     if (requestId === searchRequestId) {
       console.error(error)
@@ -847,6 +848,9 @@ async function performSearchInvidious(payload, options = { resetSearchPage: fals
     // An empty response is a failure; returning would leave the search loading.
     if (!results) throw new Error('Invidious returned no search results')
 
+    const filteredResults = await filterAiGeneratedVideos(results)
+    if (requestId !== searchRequestId) return
+
     // A page can contain only result types the app doesn't show, with more pages after it.
     hasMoreResults.value = rawResultsCount > 0
 
@@ -855,9 +859,9 @@ async function performSearchInvidious(payload, options = { resetSearchPage: fals
     searchCorrection.value = null
 
     if (searchPage.value !== 1) {
-      shownResults.value = shownResults.value.concat(results)
+      shownResults.value = shownResults.value.concat(filteredResults)
     } else {
-      shownResults.value = results
+      shownResults.value = filteredResults
     }
     searchSucceeded.value = true
 
