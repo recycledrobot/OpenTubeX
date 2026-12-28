@@ -1412,7 +1412,7 @@ async function getPlaylistInvidious() {
       result.videos.length,
       result.pageVideoCount
     )
-    savePlaylistToChannelIndex(result.videos, !hasMorePages)
+    savePlaylistToChannelIndex(filteredVideos, !hasMorePages)
     nextInvidiousPlaylistPage.value = hasMorePages
       ? 2
       : null
