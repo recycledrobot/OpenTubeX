@@ -884,7 +884,7 @@ async function performSearchInvidious(payload, options = { resetSearchPage: fals
 
     cacheSearch(historyPayload)
 
-    updateSubscriptionDetails(results)
+    updateSubscriptionDetails(filteredResults)
     return true
   } catch (err) {
     if (requestId !== searchRequestId) return
