@@ -62,6 +62,80 @@ import { withTimeoutFallback } from '../../../sharedUtils.js'
 // Linking every comment of a page with a new instance rebuilds its matchers each time
 const commentAutolinker = new Autolinker()
 
+// Feed cards do not include YouTube's "How this was made" disclosure.
+// Check the lightweight /next response only when AI blocking is enabled.
+const LOCAL_AI_DISCLOSURE_CACHE_TTL_MS = 6 * 60 * 60 * 1000
+const LOCAL_AI_DISCLOSURE_CACHE_LIMIT = 3000
+const localAiDisclosureCache = new Map()
+const LOCAL_AI_DISCLOSURE_HELP_URL = /support\\.google\\.com\\/youtube\\/answer\\/(?:15447836|14328491)\\b/i
+
+/**
+ * Finds YouTube's AI disclosure link only inside a HowThisWasMade section.
+ * The response is deliberately left unparsed to avoid constructing a full VideoInfo.
+ * @param {any} response
+ */
+function hasLocalAiDisclosure(response) {
+  const pending = [response]
+  while (pending.length > 0) {
+    const value = pending.pop()
+    if (!value || typeof value !== 'object') continue
+    if (Array.isArray(value)) {
+      pending.push(...value)
+      continue
+    }
+    for (const [key, child] of Object.entries(value)) {
+      if (key === 'howThisWasMadeSectionViewModel' && child && LOCAL_AI_DISCLOSURE_HELP_URL.test(JSON.stringify(child))) {
+        return true
+      }
+      if (child && typeof child === 'object') pending.push(child)
+    }
+  }
+  return false
+}
+
+/**
+ * Checks a batch of local YouTube feed videos with a small concurrency limit.
+ * Failed checks are fail-open: a video is only hidden when YouTube supplies its AI disclosure.
+ * @param {any[]} videos
+ * @param {import('youtubei.js').Actions} actions
+ */
+async function filterLocalAiGeneratedVideos(videos, actions) {
+  if (!store.getters.getBlockAiGeneratedContent || !Array.isArray(videos) || videos.length === 0) return videos
+
+  const ids = [...new Set(videos
+    .filter(video => video?.type === 'video' && typeof video.videoId === 'string' && video.videoId !== '')
+    .map(video => video.videoId))]
+  if (ids.length === 0) return videos
+
+  const results = new Map()
+  let nextIndex = 0
+  const worker = async () => {
+    while (nextIndex < ids.length) {
+      const videoId = ids[nextIndex++]
+      const now = Date.now()
+      let cached = localAiDisclosureCache.get(videoId)
+      if (!cached || cached.expiresAt <= now) {
+        const promise = actions.execute('/next', { videoId, parse: false })
+          .then(response => hasLocalAiDisclosure(response?.data) ? true : false)
+          .catch(error => {
+            console.warn(`Could not check the AI disclosure for ${videoId}`, error)
+            return null
+          })
+        cached = { promise, expiresAt: now + LOCAL_AI_DISCLOSURE_CACHE_TTL_MS }
+        localAiDisclosureCache.set(videoId, cached)
+        if (localAiDisclosureCache.size > LOCAL_AI_DISCLOSURE_CACHE_LIMIT) {
+          const oldestKey = localAiDisclosureCache.keys().next().value
+          if (oldestKey !== undefined && oldestKey !== videoId) localAiDisclosureCache.delete(oldestKey)
+        }
+      }
+      results.set(videoId, await cached.promise)
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(3, ids.length) }, () => worker()))
+  return videos.filter(video => video?.type !== 'video' || results.get(video.videoId) !== true)
+}
+
 const preferOriginalChannelNames = () => store.getters.getAvoidTranslation === 'entire_app'
 
 const {
@@ -539,7 +613,8 @@ export async function getLocalTrending(location, tab) {
   const response = await innertube.actions.execute('/browse', args)
   const feed = new Mixins.Feed(innertube.actions, response)
 
-  return parseInRequestLanguage(innertube, () => feed.videos.map(video => parseLocalListVideo(video)).filter(_ => _))
+  const videos = parseInRequestLanguage(innertube, () => feed.videos.map(video => parseLocalListVideo(video)).filter(_ => _))
+  return filterLocalAiGeneratedVideos(videos, innertube.actions)
 }
 
 /**
@@ -570,11 +645,13 @@ export async function getLocalSearchResults(query, filters, safetyMode, signal, 
   })
   const response = await innertube.search(query, convertSearchFilters(filters))
 
-  return parseInRequestLanguage(innertube, () => ({
+  const result = parseInRequestLanguage(innertube, () => ({
     ...handleSearchResponse(response),
     searchCorrection: parseSearchCorrection(response.results),
     searchParams
   }))
+  result.results = await filterLocalAiGeneratedVideos(result.results, innertube.actions)
+  return result
 }
 
 /**
@@ -3197,7 +3274,12 @@ async function loadSubscriptionFeed(innertube, payload, options) {
   result ??= processSubscriptionFeed(input)
 
   const { alert } = result
-  if (!alert) return result
+  if (!alert) {
+    if (Array.isArray(result.videos)) {
+      result.videos = await filterLocalAiGeneratedVideos(result.videos, innertube.actions)
+    }
+    return result
+  }
   throw typeof alert === 'string'
     ? new Utils.ChannelError(alert)
     : new Utils.InnertubeError(alert.message, { type: alert.type, alert_type: alert.alert_type })
