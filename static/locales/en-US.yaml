@@ -3090,7 +3090,7 @@ Settings:
   AI Content Filtering:
     AI Content Filtering: AI content filtering
     Block AI-generated videos: Block AI-generated videos
-    Block AI-generated videos Description: Blocks videos YouTube identifies as AI-generated.
+    Block AI-generated videos Description: Filters videos YouTube identifies as AI-generated from supported feeds and blocks them on the watch page.
     Block AI-generated videos Tooltip: Videos without a YouTube disclosure may not be detected.
   AiSList Settings:
     AiSList Settings: AiSList
