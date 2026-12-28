@@ -159,7 +159,7 @@ const {
   isMembersOnly => shouldHideMembersOnlyContent(isMembersOnly, store.getters),
   preferOriginalChannelNames
 )
-export { isLocalPlaylistAlertError, parseLocalPlaylistVideos, parseLocalPlaylistVideo, parseLocalSubscriberCount, parseLocalHashtagHeader, parseLocalChannelHeader, parseLocalChannelShorts, parseShort, parseLocalCommunityPosts, parseLocalTextRuns, parseLocalListVideo, parseLocalListPlaylist, parseLocalListPlaylists, parseLocalChannelVideos, parseLockupView }
+export { filterLocalAiGeneratedVideos, isLocalPlaylistAlertError, parseLocalPlaylistVideos, parseLocalPlaylistVideo, parseLocalSubscriberCount, parseLocalHashtagHeader, parseLocalChannelHeader, parseLocalChannelShorts, parseShort, parseLocalCommunityPosts, parseLocalTextRuns, parseLocalListVideo, parseLocalListPlaylist, parseLocalListPlaylists, parseLocalChannelVideos, parseLockupView }
 
 /**
  * Uses native HTTP on Android, where YouTube does not allow WebView CORS access.
