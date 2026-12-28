@@ -135,6 +135,7 @@ import { getHashtagLocal, getHashtagShortsLocal, getHashtagVideosLocal, HASHTAG_
 import { parseInRequestLanguage } from '../../helpers/youtube-text'
 import { formatNumber, getInvidiousApiErrorMessage, showInvidiousFallbackToast, showApiErrorToast, showToast } from '../../helpers/utils'
 import { getHashtagInvidious } from '../../helpers/api/invidious'
+import { filterAiGeneratedVideos } from '../../helpers/api/local'
 import { YatteeUnsupportedError } from '../../helpers/api/yattee'
 import { isRoundedNumber } from '../../helpers/viewCounts'
 import { useI18n } from 'vue-i18n'
@@ -283,9 +284,11 @@ async function getInvidiousHashtag(generation, page = 1) {
     const signal = page === 1 ? invidiousFallbackSignal({ backend: backendPreference.value, fallback: backendFallback.value }) : undefined
     const fetchedVideos = await getHashtagInvidious(hashtag.value, page, signal)
     if (generation !== requestGeneration) return
+    const filteredVideos = await filterAiGeneratedVideos(fetchedVideos)
+    if (generation !== requestGeneration) return
     isLoading.value = false
     apiUsed.value = 'invidious'
-    videos.value = videos.value.concat(fetchedVideos)
+    videos.value = videos.value.concat(filteredVideos)
     hasMoreVideos.value = fetchedVideos.length > 0
     pageNumber.value += 1
   } catch (error) {
