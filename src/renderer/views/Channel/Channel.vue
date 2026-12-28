@@ -1438,6 +1438,7 @@ async function getChannelHomeLocal() {
       homeData_ = parseInRequestLanguage(homeTab, () => parseChannelHomeTab(homeTab, id.value, channelName.value))
     }
 
+    const homeShorts = []
     homeData_ = await Promise.all(homeData_.map(async shelf => ({
       ...shelf,
       content: await filterLocalAiGeneratedVideos(shelf.content, homeTab.actions).then(items => items.map(item => {
