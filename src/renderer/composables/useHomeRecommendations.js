@@ -4,7 +4,7 @@ import { buildRecommendationProfileAsync, rankRecommendationCandidatesAsync, rec
 import { runCooperatively } from '../helpers/cooperativeTask'
 import { collectRecommendationCandidates, mergeRecommendationCandidates, requireRecommendationResponse } from '../helpers/recommendationCandidates'
 import { requestWithFallback } from '../helpers/api/fallback'
-import { getLocalChannelVideos, getLocalSearchResults, getLocalRelatedVideos } from '../helpers/api/local'
+import { filterAiGeneratedVideos, getLocalChannelVideos, getLocalSearchResults, getLocalRelatedVideos } from '../helpers/api/local'
 import { getInvidiousChannelVideos, getInvidiousSearchResults, getInvidiousRelatedVideos } from '../helpers/api/invidious'
 import { isVideoHiddenByPreferences } from '../helpers/subscriptionFilters'
 import { getUpcomingPremiereTimestamp } from '../helpers/subscription-entries'
@@ -344,18 +344,18 @@ export function useHomeRecommendations(visible) {
     const searchSettings = { type: 'video', time: '', duration: '', features: [], prioritize: 'relevance' }
     const result = await collectRecommendationCandidates(learned, {
       // Each request uses the signal of the API's attempt, see requestWithFallback
-      fetchRelated: (id, signal) => withFallback(
+      fetchRelated: async (id, signal) => filterAiGeneratedVideos(await withFallback(
         attempt => getLocalRelatedVideos(id, familyFriendly, attempt),
         attempt => getInvidiousRelatedVideos(id, attempt), signal
-      ),
-      fetchChannel: async (id, signal) => (await withFallback(
+      ), signal),
+      fetchChannel: async (id, signal) => filterAiGeneratedVideos((await withFallback(
         attempt => getLocalChannelVideos(id, familyFriendly, attempt),
         attempt => getInvidiousChannelVideos(id, 'newest', undefined, { signal: attempt, enrichPublicationDates: false }), signal
-      ))?.videos ?? [],
-      search: (query, signal) => withFallback(
+      ))?.videos ?? [], signal),
+      search: async (query, signal) => filterAiGeneratedVideos(await withFallback(
         async attempt => (await getLocalSearchResults(query, searchSettings, familyFriendly, attempt)).results,
         async attempt => (await getInvidiousSearchResults(query, 1, searchSettings, attempt)).results, signal
-      ),
+      ), signal),
       isCancelled: () => generation !== requestGeneration,
       signal,
     })
